@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b4f8a">
+<title>صحتي</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+/* صحتي: ملف متابعة شخصي. أزرق للهيكل، أحمر لما هو خارج الهدف، كهرماني للحدود، أخضر للمنطقة المستهدفة. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f9,#0f1217);--sheet:light-dark(#ffffff,#161a21);--ink:light-dark(#10131a,#e8ebf0);--mute:light-dark(#5b6472,#9aa3b2);
+--line:light-dark(#e2e5ea,#272c35);--blue:light-dark(#0b4f8a,#79b6f0);--red:light-dark(#c1121f,#ff7373);--amber:light-dark(#9a5600,#f2b552);
+--ok:light-dark(#1d6b50,#62d2a2);--head:#0b4f8a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif}
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+header{background:var(--head);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 16px}
+header h1{margin:0;font-size:24px}
+header p{margin:2px 0 0;opacity:.85;font-size:14px}
+main{max-width:760px;margin:0 auto;padding:12px}
+section[data-tab]{display:none}section[data-tab].on{display:block}
+.card{background:var(--sheet);border-radius:14px;padding:14px 16px;margin:0 0 12px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+h2{font-size:20px;margin:4px 0 10px}h3{font-size:17px;margin:0 0 8px}
+.note{font-size:14px;color:var(--mute)}
+.big{font-size:38px;font-weight:700;line-height:1.1;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.big small{font-size:15px;font-weight:400;color:var(--mute)}
+.bad{color:var(--red)}.warn{color:var(--amber)}.ok{color:var(--ok)}
+.tag{display:inline-block;font-size:13px;padding:1px 9px;border-radius:999px;font-weight:600}
+.tag.bad{background:color-mix(in srgb,var(--red) 14%,transparent)}.tag.warn{background:color-mix(in srgb,var(--amber) 16%,transparent)}.tag.ok{background:color-mix(in srgb,var(--ok) 15%,transparent)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{background:var(--bg);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:22px;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--mute)}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin:8px 0 12px}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:3px}
+input,select,textarea{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%;min-height:46px}
+input[type=number]{direction:ltr;text-align:right}
+textarea{min-height:80px}
+button{font:inherit;font-size:15px;font-weight:600;min-height:46px;padding:8px 16px;border-radius:10px;border:1px solid var(--blue);background:var(--blue);color:light-dark(#fff,#0f1217);cursor:pointer}
+button.sec{background:transparent;color:var(--blue)}
+button.ghost{border-color:transparent;background:transparent;color:var(--mute);min-height:36px;padding:4px 8px;font-weight:500}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.msg{min-height:1.3em;font-size:14px;margin-top:6px;color:var(--blue)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.list .tx{flex:1}.list .meta{font-size:13px;color:var(--mute)}
+.chart{width:100%;height:220px;display:block;direction:ltr}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.seg button{background:transparent;color:var(--ink);border-color:var(--line);font-weight:500;min-height:40px;padding:6px 12px}
+.seg button[aria-pressed=true]{background:var(--blue);color:light-dark(#fff,#0f1217);border-color:var(--blue)}
+.med{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.med input{width:28px;height:28px;min-height:0;accent-color:var(--ok);flex:none}
+.med.done .tx{text-decoration:line-through;color:var(--mute)}
+.slot{font-weight:700;color:var(--blue);margin:12px 0 2px;font-size:15px}
+.bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--ok);border-radius:6px}
+details summary{cursor:pointer;font-weight:600;color:var(--blue);padding:8px 0}
+nav{position:fixed;bottom:0;inset-inline:0;background:var(--sheet);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:9}
+nav button{flex:1;background:transparent;border:0;border-radius:0;color:var(--mute);font-size:12px;font-weight:600;padding:6px 2px;min-height:62px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button svg{width:24px;height:24px}
+nav button[aria-current=true]{color:var(--blue)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}
+td.n{direction:ltr;text-align:right}
+.scroll{overflow-x:auto}
+.thumb{width:48px;height:48px;object-fit:cover;border-radius:8px;flex:none}
+.alert{border:2px solid var(--red);border-radius:14px;padding:12px 14px;background:var(--sheet);margin-bottom:12px}
+.alert h3{color:var(--red)}
+pre{white-space:pre-wrap;font:inherit;margin:0}
+</style>
+</head>
+<body>
+<header><h1>صحتي</h1><p id="hdr">علاء · متابعة السكر والوزن والقلب</p></header>
+<main>
+
+<!-- الرئيسية -->
+<section data-tab="home" class="on">
+  <div class="card" id="homeSum"></div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><h3 style="margin:0">أدوية اليوم</h3><span class="note" id="medPct"></span></div>
+    <div class="bar"><i id="medBar" style="width:0"></i></div>
+    <div id="medList"></div>
+    <details><summary>مواعيد التذكير</summary>
+      <div class="fields">
+        <div><label for="t-b">الفطار</label><input id="t-b" type="time" value="07:00"></div>
+        <div><label for="t-l">الغدا</label><input id="t-l" type="time" value="16:30"></div>
+        <div><label for="t-d">بعد العشا</label><input id="t-d" type="time" value="21:30"></div>
+      </div>
+      <button id="remBtn" type="button">فعّل تذكير الأدوية</button>
+      <p class="msg" id="remMsg"></p>
+    </details>
+  </div>
+  <div class="card">
+    <h3>سجّل بسرعة</h3>
+    <div class="row">
+      <button type="button" data-go="glu">قراءة سكر</button>
+      <button type="button" data-go="body" class="sec">وزن / InBody</button>
+      <button type="button" data-go="bp" class="sec">ضغط</button>
+      <button type="button" data-go="act" class="sec">مشي ونوم</button>
+    </div>
+  </div>
+  <div class="card"><h3>المتابعات المفتوحة</h3><ul class="list" id="todo"></ul></div>
+</section>
+
+<!-- الجسم -->
+<section data-tab="body">
+  <div class="card" id="bodySum"></div>
+  <div class="card">
+    <h3>تطور الوزن</h3>
+    <div class="seg" id="bodySeg"><button type="button" data-k="weight" aria-pressed="true">الوزن</button><button type="button" data-k="fat">نسبة الدهون</button><button type="button" data-k="muscle">العضل</button><button type="button" data-k="visceral">دهون البطن</button><button type="button" data-k="waist">الوسط</button></div>
+    <svg class="chart" id="bodyChart"></svg>
+  </div>
+  <div class="card">
+    <h3>قياس جديد (ميزان صيدلية أو InBody أو ميزان البيت)</h3>
+    <form id="bodyForm">
+      <div class="fields">
+        <div><label for="b-date">التاريخ</label><input id="b-date" type="date" required></div>
+        <div><label for="b-w">الوزن (كجم)</label><input id="b-w" type="number" step="0.1" inputmode="decimal" required></div>
+        <div><label for="b-fat">نسبة الدهون %</label><input id="b-fat" type="number" step="0.1" inputmode="decimal"></div>
+        <div><label for="b-mus">كتلة العضل (كجم)</label><input id="b-mus" type="number" step="0.1" inputmode="decimal"></div>
+        <div><label for="b-vis">دهون البطن (Visceral)</label><input id="b-vis" type="number" step="1" inputmode="numeric"></div>
+        <div><label for="b-wat">نسبة الماء %</label><input id="b-wat" type="number" step="0.1" inputmode="decimal"></div>
+        <div><label for="b-bmr">الحرق الأساسي BMR</label><input id="b-bmr" type="number" inputmode="numeric"></div>
+        <div><label for="b-waist">محيط الوسط (سم)</label><input id="b-waist" type="number" step="0.5" inputmode="decimal"></div>
+        <div><label for="b-src">المكان</label><input id="b-src" placeholder="مثال: صيدلية النهدي"></div>
+      </div>
+      <label for="b-img">صورة ورقة النتيجة (اختياري)</label>
+      <input id="b-img" type="file" accept="image/*">
+      <div class="row" style="margin-top:10px"><button type="submit">احفظ القياس</button></div>
+      <p class="msg" id="bodyMsg"></p>
+    </form>
+  </div>
+  <div class="card"><h3>كل القياسات</h3><ul class="list" id="bodyList"></ul></div>
+</section>
+
+<!-- السكر -->
+<section data-tab="glu">
+  <div class="card" id="gluSum"></div>
+  <div class="card">
+    <h3>قراءة جديدة من جهاز السكر</h3>
+    <form id="gluForm">
+      <div class="seg" id="gluWhen">
+        <button type="button" data-v="fast" aria-pressed="true">صايم</button>
+        <button type="button" data-v="pre">قبل الأكل</button>
+        <button type="button" data-v="post">بعد الأكل بساعتين</button>
+        <button type="button" data-v="bed">قبل النوم</button>
+        <button type="button" data-v="rand">عشوائي</button>
+      </div>
+      <div class="fields">
+        <div><label for="g-v">القراءة</label><input id="g-v" type="number" step="0.1" inputmode="decimal" required></div>
+        <div><label for="g-u">الوحدة</label><select id="g-u"><option value="mg">mg/dL</option><option value="mmol">mmol/L</option></select></div>
+        <div><label for="g-date">التاريخ</label><input id="g-date" type="date" required></div>
+        <div><label for="g-time">الساعة</label><input id="g-time" type="time"></div>
+      </div>
+      <label for="g-note">ملاحظة (أكلت إيه، مشيت، تعبان...)</label><input id="g-note">
+      <div class="row" style="margin-top:10px"><button type="submit">احفظ</button></div>
+      <p class="msg" id="gluMsg"></p>
+    </form>
+  </div>
+  <div class="card"><h3>آخر 30 يوم</h3><svg class="chart" id="gluChart"></svg><p class="note"><span class="ok">■</span> المنطقة المستهدفة للصايم 80–130 mg/dL · النقط الحمرا خارج الهدف</p></div>
+  <div class="card"><h3>القراءات</h3><ul class="list" id="gluList"></ul></div>
+</section>
+
+<!-- الضغط -->
+<section data-tab="bp">
+  <div class="card" id="bpSum"></div>
+  <div class="card">
+    <h3>قراءة ضغط</h3>
+    <form id="bpForm">
+      <div class="fields">
+        <div><label for="p-s">الانقباضي (الكبير)</label><input id="p-s" type="number" inputmode="numeric" required min="60" max="260"></div>
+        <div><label for="p-d">الانبساطي (الصغير)</label><input id="p-d" type="number" inputmode="numeric" required min="30" max="160"></div>
+        <div><label for="p-p">النبض</label><input id="p-p" type="number" inputmode="numeric"></div>
+        <div><label for="p-date">التاريخ</label><input id="p-date" type="date" required></div>
+        <div><label for="p-time">الساعة</label><input id="p-time" type="time"></div>
+      </div>
+      <button type="submit">احفظ</button>
+      <p class="msg" id="bpMsg"></p>
+    </form>
+    <p class="note">قِس وانت قاعد مرتاح 5 دقايق، قبل القهوة. الهدف أقل من 130/80.</p>
+  </div>
+  <div class="card"><svg class="chart" id="bpChart"></svg><p class="note"><span class="bad">●</span> الكبير · <span style="color:var(--blue)">●</span> الصغير · الخطوط 130 و80</p></div>
+  <div class="card"><ul class="list" id="bpList"></ul></div>
+</section>
+
+<!-- النشاط -->
+<section data-tab="act">
+  <div class="card" id="actSum"></div>
+  <div class="card">
+    <h3>استيراد من Samsung Health أو Health Sync</h3>
+    <p class="note">اختار ملفات CSV أو ZIP من الموبايل أو من Google Drive (من شاشة اختيار الملفات اختار Drive).</p>
+    <input id="imp" type="file" accept=".csv,.zip,text/csv,application/zip,application/octet-stream" multiple>
+    <p class="msg" id="impMsg"></p>
+    <details><summary>طريقة التصدير من Samsung Health</summary>
+      <ol style="padding-inline-start:20px;margin:0">
+        <li>Samsung Health ← القائمة ← الإعدادات ← تنزيل البيانات الشخصية ← تنزيل.</li>
+        <li>الملفات بتتحفظ في: ملفاتي ← Download ← Samsung Health.</li>
+        <li>اضغط مطولاً على المجلد ← ضغط (ZIP)، وبعدين اختاره هنا.</li>
+      </ol>
+      <p class="note">ولو Health Sync بيرفع على Google Drive، اختار ملفات الشهر من Drive مباشرة.</p>
+    </details>
+  </div>
+  <div class="card">
+    <h3>سجّل يوم بإيدك</h3>
+    <form id="actForm">
+      <div class="fields">
+        <div><label for="a-date">التاريخ</label><input id="a-date" type="date" required></div>
+        <div><label for="a-steps">الخطوات</label><input id="a-steps" type="number" inputmode="numeric"></div>
+        <div><label for="a-min">دقايق رياضة</label><input id="a-min" type="number" inputmode="numeric"></div>
+        <div><label for="a-sleep">ساعات النوم</label><input id="a-sleep" type="number" step="0.1" inputmode="decimal"></div>
+      </div>
+      <button type="submit">احفظ</button><p class="msg" id="actMsg"></p>
+    </form>
+  </div>
+  <div class="card"><h3>دقايق الرياضة في الأسبوع (الهدف 150)</h3><svg class="chart" id="actChart"></svg></div>
+  <div class="card"><h3>آخر الأيام</h3><ul class="list" id="actList"></ul></div>
+</section>
+
+<!-- التقرير -->
+<section data-tab="rep">
+  <div class="card">
+    <h3>التقرير</h3>
+    <div class="seg" id="repSeg"><button type="button" data-n="7">أسبوع</button><button type="button" data-n="30" aria-pressed="true">شهر</button><button type="button" data-n="90">3 شهور</button></div>
+    <div id="repBody"></div>
+    <div class="row" style="margin-top:12px">
+      <button type="button" id="repCopy">نسخ التقرير (واتساب)</button>
+      <button type="button" class="sec" id="aiCopy">نسخ البيانات لـ Claude</button>
+    </div>
+    <p class="note">«نسخ البيانات لـ Claude»: الصقها في محادثة مشروع «Self health» آخر كل شهر وClaude يعمل التحليل.</p>
+    <p class="msg" id="repMsg"></p>
+  </div>
+  <div class="card"><h3>التحاليل</h3><div class="scroll" id="labs"></div>
+    <details><summary>أضف تحليل جديد</summary>
+      <form id="labForm">
+        <div class="fields">
+          <div><label for="l-date">التاريخ</label><input id="l-date" type="date" required></div>
+          <div><label for="l-k">التحليل</label><select id="l-k"></select></div>
+          <div><label for="l-v">النتيجة</label><input id="l-v" type="number" step="0.01" inputmode="decimal" required></div>
+        </div>
+        <button type="submit">احفظ</button><p class="msg" id="labMsg"></p>
+      </form>
+    </details>
+  </div>
+  <div class="card"><h3>الأدوية الحالية</h3><ul class="list" id="medsInfo"></ul><p class="note" id="renew"></p></div>
+  <div class="card">
+    <h3>نسخة احتياطية</h3>
+    <p class="note">البيانات محفوظة على الموبايل بس. خد نسخة كل أسبوع واحفظها في Drive.</p>
+    <div class="row"><button type="button" id="bkOut">حفظ نسخة</button><button type="button" class="sec" id="bkInBtn">استرجاع نسخة</button><input id="bkIn" type="file" accept=".json,application/json" hidden></div>
+    <p class="msg" id="bkMsg"></p>
+  </div>
+  <div class="alert"><h3>طوارئ فوراً (112) لو حصل</h3>
+    <ul style="margin:0;padding-inline-start:20px"><li>ألم أو ضغط في الصدر، ضيق نفس، عرق بارد</li><li>ميلان الوش، ضعف دراع أو رجل، صعوبة كلام</li><li>ألم شديد في أعلى البطن ممتد للضهر</li><li>سكر أقل من 70 مع دوخة ورعشة ولا يتحسن بعد عصير</li></ul>
+  </div>
+  <p class="note" style="text-align:center">أداة متابعة شخصية، مش تشخيص. ما تغيرش أي دوا من غير د. إسلام. <span id="ver"></span></p>
+</section>
+</main>
+
+<nav id="nav">
+  <button type="button" data-tab="home" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>اليوم</button>
+  <button type="button" data-tab="body"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9a4 4 0 0 1 8 0M12 9l2-2"/></svg>الجسم</button>
+  <button type="button" data-tab="glu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg>السكر</button>
+  <button type="button" data-tab="bp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>الضغط</button>
+  <button type="button" data-tab="act"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13" cy="4" r="2"/><path d="M7 21l3-6 3 2v4M10 15l1-5 4 3 3-1M11 10l-3 1-1 3"/></svg>النشاط</button>
+  <button type="button" data-tab="rep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h4"/></svg>التقرير</button>
+</nav>
+
+<script>
+const VERSION = '1.0.0';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isFinite(x)?x:null};
+const r1=v=>Math.round(v*10)/10;
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>iso(new Date());
+const daysAgo=n=>iso(new Date(Date.now()-n*864e5));
+const nowT=()=>new Date().toTimeString().slice(0,5);
+const fmtD=(d,y)=>{try{return new Date(d+'T00:00:00').toLocaleDateString('ar-EG-u-nu-latn',y?{day:'numeric',month:'long',year:'numeric'}:{day:'numeric',month:'short'})}catch(e){return d}};
+const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const cap=window.Capacitor?.Plugins||{};
+
+/* ---------- البيانات ---------- */
+const HEIGHT=173;
+const MEDS=[
+ {id:'forxiga',n:'فوركسيجا 10',w:'السكر وحماية القلب والكلى',s:'b'},
+ {id:'micardis',n:'ميكارديس 80',w:'الضغط',s:'b'},
+ {id:'lipanthyl',n:'ليبانثيل 145',w:'الدهون الثلاثية',s:'b'},
+ {id:'omacor1',n:'أوماكور (1)',w:'الدهون الثلاثية',s:'b'},
+ {id:'omacor2',n:'أوماكور (2)',w:'الدهون الثلاثية',s:'l'},
+ {id:'glucophage',n:'جلوكوفاج XR 500',w:'السكر',s:'d'},
+ {id:'lipitor',n:'ليبيتور 10',w:'الكوليسترول',s:'d'},
+ {id:'aspirin',n:'أسبرين 100',w:'سيولة الدم',s:'d'},
+ {id:'omacor3',n:'أوماكور (3)',w:'الدهون الثلاثية',s:'d'}];
+const SLOTS={b:'مع الفطار',l:'مع الغدا',d:'بعد العشا'};
+const LABS=[
+ {k:'hba1c',n:'السكر التراكمي',u:'%',hi:7},{k:'fbs',n:'سكر الصائم',u:'mmol/L',lo:4.4,hi:7.2},
+ {k:'tg',n:'الدهون الثلاثية',u:'mmol/L',hi:1.7},{k:'hdl',n:'الكوليسترول النافع',u:'mmol/L',lo:1.0},
+ {k:'nonhdl',n:'غير النافع Non-HDL',u:'mmol/L',hi:3.37},{k:'ldl',n:'الضار LDL',u:'mmol/L',hi:1.8},
+ {k:'tc',n:'الكوليسترول الكلي',u:'mmol/L',hi:5.2},{k:'egfr',n:'كفاءة الكلى eGFR',u:'',lo:90},
+ {k:'creat',n:'الكرياتينين',u:'µmol/L',lo:62,hi:106},{k:'acr',n:'زلال البول ACR',u:'mg/mmol',hi:3},
+ {k:'ggt',n:'إنزيم الكبد GGT',u:'U/L',hi:60},{k:'alt',n:'إنزيم الكبد ALT',u:'U/L',hi:41},{k:'ck',n:'إنزيم العضل CK',u:'U/L',hi:190}];
+const SEED_LABS=[
+ {date:'2026-10-12',src:'مستشفى الأحمدي',v:{hba1c:9.48,fbs:9.67,tg:7.87,hdl:0.61,tc:4.9,nonhdl:4.29,ldl:0.79,ggt:109,alt:33,creat:101,egfr:69}},
+ {date:'2026-11-29',src:'مختبر السلام',v:{fbs:10.7,tg:5.5,hdl:0.74,tc:4.4,nonhdl:3.66,ldl:1.1,creat:98,egfr:79.6,alt:31,ck:75}}];
+const SEED_TODO=['تحليل بول + زلال البول (ACR)','إعادة السكر التراكمي (منتصف يناير)','اسأل د. إسلام عن دراسة نوم (الأكسجين بينزل بالليل)','سونار بطن للكبد (GGT كان عالي)','اسأل عن LDL مباشر أو ApoB وLp(a)','إعادة تحاليل الكبد والكلى والدهون بعد 6–12 أسبوع','اسأل عن الإسكواش والأوزان التقيلة','تجديد الروشتة قبل 21 فبراير'];
+
+const KEY='sehaty-v1';
+let S=load();
+function load(){
+  let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  s=s||{};
+  s.body??=[{id:'seed-w',date:'2026-11-28',weight:108,src:'العيادة'}];
+  s.glu??=[];s.bp??=[];s.days??={};s.meds??={};s.labs??=SEED_LABS;
+  s.todo??=SEED_TODO.map(t=>({id:uid(),t,done:false}));
+  s.rem??={b:'07:00',l:'16:30',d:'21:30',on:false};
+  return s;
+}
+function persist(){localStorage.setItem(KEY,JSON.stringify(S))}
+
+/* ---------- التنقل ---------- */
+function go(tab){
+  document.querySelectorAll('section[data-tab]').forEach(s=>s.classList.toggle('on',s.dataset.tab===tab));
+  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab));
+  scrollTo(0,0);render();
+}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.tab)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
+function seg(sel,cb){$(sel).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(sel).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b)})}
+const segVal=(sel,k)=>$(sel+' [aria-pressed=true]')?.dataset[k];
+
+/* ---------- رسم بياني بسيط ---------- */
+function chart(svg,series,opt={}){
+  const W=svg.clientWidth||340,H=svg.clientHeight||220;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const pts=series.flatMap(s=>s.pts);if(!pts.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mute)" font-size="14">لسه مفيش بيانات</text>`;return}
+  const L=38,R=12,T=16,B=26;
+  let t0=Math.min(...pts.map(p=>p.t)),t1=Math.max(...pts.map(p=>p.t));if(t0===t1){t0-=3*864e5;t1+=3*864e5}
+  const vs=pts.map(p=>p.v).concat(opt.lines||[],opt.band||[]);let mn=Math.min(...vs),mx=Math.max(...vs);const pad=(mx-mn||mx||1)*.12;mn-=pad;mx+=pad;
+  const X=t=>L+(t-t0)/(t1-t0)*(W-L-R),Y=v=>T+(mx-v)/(mx-mn)*(H-T-B);
+  let g='';
+  if(opt.band)g+=`<rect x="${L}" y="${Y(opt.band[1])}" width="${W-L-R}" height="${Y(opt.band[0])-Y(opt.band[1])}" fill="var(--ok)" opacity=".13"/>`;
+  for(const v of opt.lines||[])g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ok)" stroke-dasharray="4 4"/><text x="${L-4}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--ok)">${v}</text>`;
+  for(const v of [mn+pad,mx-pad])g+=`<text x="${L-4}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${r1(v)}</text>`;
+  for(const s of series){const p=[...s.pts].sort((a,b)=>a.t-b.t);
+    if(p.length>1&&s.line!==false)g+=`<polyline fill="none" stroke="${s.c}" stroke-width="2.5" points="${p.map(x=>X(x.t)+','+Y(x.v)).join(' ')}"/>`;
+    g+=p.map(x=>`<circle cx="${X(x.t)}" cy="${Y(x.v)}" r="4" fill="${x.c||s.c}"/>`).join('');
+    const l=p.at(-1);g+=`<text x="${Math.min(X(l.t),W-R)}" y="${Y(l.v)-9}" text-anchor="end" font-size="13" font-weight="700" fill="${s.c}">${r1(l.v)}</text>`}
+  const d0=new Date(t0),d1=new Date(t1);
+  g+=`<text x="${L}" y="${H-6}" font-size="11" fill="var(--mute)">${fmtD(iso(d0))}</text><text x="${W-R}" y="${H-6}" text-anchor="end" font-size="11" fill="var(--mute)">${fmtD(iso(d1))}</text>`;
+  svg.innerHTML=g;
+}
+const T=(d,t)=>+new Date(d+'T'+(/^\d\d:\d\d$/.test(t||'')?t:'12:00'));
+
+/* ---------- الأدوية ---------- */
+function renderMeds(){
+  const d=today(),m=S.meds[d]||{};let done=0,h='';
+  for(const s of ['b','l','d']){h+=`<div class="slot">${SLOTS[s]} · ${esc(S.rem[s])}</div>`;
+    for(const x of MEDS.filter(x=>x.s===s)){if(m[x.id])done++;h+=`<label class="med ${m[x.id]?'done':''}"><input type="checkbox" data-med="${x.id}" ${m[x.id]?'checked':''}><span class="tx"><b>${esc(x.n)}</b><div class="note">${esc(x.w)}</div></span></label>`}}
+  $('#medList').innerHTML=h;$('#medPct').textContent=`${done} من ${MEDS.length}`;$('#medBar').style.width=(done/MEDS.length*100)+'%';
+}
+$('#medList').addEventListener('change',e=>{const id=e.target.dataset.med;if(!id)return;const d=today();(S.meds[d]??={})[id]=e.target.checked;persist();renderMeds()});
+const medAdh=n=>{let tot=0,ok=0;for(let i=0;i<n;i++){const m=S.meds[daysAgo(i)];if(!m&&i>0)continue;tot+=MEDS.length;ok+=Object.values(m||{}).filter(Boolean).length}return tot?Math.round(ok/tot*100):null};
+
+for(const s of ['b','l','d'])$('#t-'+s).value=S.rem[s];
+$('#remBtn').addEventListener('click',async()=>{
+  for(const s of ['b','l','d'])S.rem[s]=$('#t-'+s).value||S.rem[s];persist();renderMeds();
+  const LN=cap.LocalNotifications;
+  if(!LN){$('#remMsg').textContent='التذكير بيشتغل في التطبيق المتسطب على الموبايل بس. اتحفظت المواعيد.';return}
+  try{const p=await LN.requestPermissions();if(p.display!=='granted'){$('#remMsg').textContent='لازم تسمح بالإشعارات من إعدادات الموبايل.';return}
+    await LN.cancel({notifications:[{id:1},{id:2},{id:3}]}).catch(()=>{});
+    const list=['b','l','d'].map((s,i)=>{const [hh,mm]=S.rem[s].split(':').map(Number);return {id:i+1,title:'معاد الدوا 💊',body:SLOTS[s]+': '+MEDS.filter(x=>x.s===s).map(x=>x.n).join('، '),schedule:{on:{hour:hh,minute:mm},allowWhileIdle:true}}});
+    await LN.schedule({notifications:list});S.rem.on=true;persist();$('#remMsg').textContent='تم ✓ هيجيلك تذكير 3 مرات في اليوم.';
+  }catch(e){$('#remMsg').textContent='ما قدرتش أفعّل التذكير: '+(e?.message||e)}
+});
+
+/* ---------- الجسم ---------- */
+const bmi=w=>w/((HEIGHT/100)**2);
+const bodySorted=()=>[...S.body].sort((a,b)=>a.date<b.date?-1:1);
+function nearest(arr,date){let best=null;for(const x of arr)if(x.date<=date)best=x;return best}
+function renderBody(){
+  const b=bodySorted(),l=b.at(-1),first=b[0];
+  if(!l){$('#bodySum').innerHTML='<p class="note">سجّل أول وزن.</p>';return}
+  const B=bmi(l.weight),bc=B>=30?'bad':B>=25?'warn':'ok';
+  const wk=nearest(b,daysAgo(7)),mo=nearest(b,daysAgo(30));
+  const dl=(p)=>p&&p!==l?`${l.weight-p.weight<=0?'↓':'↑'} ${r1(Math.abs(l.weight-p.weight))} كجم`:'–';
+  const goal1=r1(first.weight*0.95),goal2=r1(first.weight*0.9),lost=r1(first.weight-l.weight);
+  const prog=Math.max(0,Math.min(100,(first.weight-l.weight)/(first.weight-goal1)*100));
+  $('#bodySum').innerHTML=`<div class="note">آخر وزن · ${fmtD(l.date,1)}</div>
+   <div class="big">${r1(l.weight)} <small>كجم</small></div>
+   <span class="tag ${bc}">مؤشر الكتلة ${r1(B)}</span>
+   <div class="stats" style="margin-top:12px">
+     <div class="stat"><b>${dl(wk)}</b><span>عن أسبوع</span></div>
+     <div class="stat"><b>${dl(mo)}</b><span>عن شهر</span></div>
+     <div class="stat"><b>${lost>0?lost:0} كجم</b><span>نزلت من البداية</span></div>
+     ${l.fat!=null?`<div class="stat"><b>${r1(l.fat)}%</b><span>دهون الجسم</span></div>`:''}
+     ${l.muscle!=null?`<div class="stat"><b>${r1(l.muscle)}</b><span>عضل (كجم)</span></div>`:''}
+     ${l.visceral!=null?`<div class="stat"><b class="${l.visceral>=10?'bad':'ok'}">${l.visceral}</b><span>دهون البطن (أقل من 10)</span></div>`:''}
+   </div>
+   <h3 style="margin-top:14px">الهدف الأول: ${goal1} كجم (نزول 5%)</h3>
+   <div class="bar"><i style="width:${prog}%"></i></div>
+   <p class="note">نزول 5% بس بيفرق في السكر والدهون والضغط. بعده الهدف التاني ${goal2} كجم (10%). نزول نص كيلو لكيلو في الأسبوع ممتاز.</p>
+   ${l.muscle!=null&&b.length>1&&b.at(-2).muscle!=null&&l.muscle<b.at(-2).muscle-0.5?'<p class="note warn">العضل نزل في آخر قياس. زوّد البروتين وتمارين الأستك والدمبل.</p>':''}`;
+  drawBody();
+  $('#bodyList').innerHTML=[...b].reverse().map(x=>`<li>${x.img?`<img class="thumb" src="${x.img}" alt="" data-img="${x.id}">`:''}<div class="tx"><b>${r1(x.weight)} كجم</b>${x.fat!=null?' · دهون '+r1(x.fat)+'%':''}${x.muscle!=null?' · عضل '+r1(x.muscle):''}${x.visceral!=null?' · بطن '+x.visceral:''}${x.waist!=null?' · وسط '+x.waist:''}<div class="meta">${fmtD(x.date,1)}${x.src?' · '+esc(x.src):''}</div></div><button class="ghost" data-del="body:${x.id}">حذف</button></li>`).join('');
+}
+let bodyK='weight';
+seg('#bodySeg',b=>{bodyK=b.dataset.k;drawBody()});
+function drawBody(){const p=bodySorted().filter(x=>num(x[bodyK])!=null).map(x=>({t:T(x.date),v:num(x[bodyK])}));chart($('#bodyChart'),[{pts:p,c:'var(--blue)'}])}
+async function shrinkImg(f,max=1000){const bm=await createImageBitmap(f);const sc=Math.min(1,max/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=bm.width*sc;c.height=bm.height*sc;c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)}
+$('#bodyForm').addEventListener('submit',async e=>{e.preventDefault();
+  const x={id:uid(),date:$('#b-date').value,weight:num($('#b-w').value),fat:num($('#b-fat').value),muscle:num($('#b-mus').value),visceral:num($('#b-vis').value),water:num($('#b-wat').value),bmr:num($('#b-bmr').value),waist:num($('#b-waist').value),src:$('#b-src').value.trim()};
+  for(const k in x)if(x[k]===null||x[k]==='')delete x[k];
+  const f=$('#b-img').files[0];if(f){try{x.img=await shrinkImg(f)}catch(err){}}
+  S.body.push(x);try{persist()}catch(err){delete x.img;persist();$('#bodyMsg').textContent='اتحفظ من غير الصورة (المساحة مليانة).'}
+  e.target.reset();$('#b-date').value=today();$('#bodyMsg').textContent='تم الحفظ ✓';renderBody();
+});
+document.addEventListener('click',e=>{const i=e.target.dataset?.img;if(i){const x=S.body.find(b=>b.id===i);if(x?.img){const w=window.open();if(w)w.document.write(`<img src="${x.img}" style="width:100%">`)}}});
+
+/* ---------- السكر ---------- */
+const GW={fast:'صايم',pre:'قبل الأكل',post:'بعد الأكل',bed:'قبل النوم',rand:'عشوائي'};
+const gCls=(mg,w)=>mg<70?'bad':w==='post'?(mg>180?'bad':mg>160?'warn':'ok'):w==='fast'||w==='pre'?(mg>180?'bad':mg>130?'warn':'ok'):(mg>200?'bad':mg>180?'warn':'ok');
+const gluSorted=()=>[...S.glu].sort((a,b)=>(a.date+a.time)<(b.date+b.time)?-1:1);
+const toMmol=mg=>r1(mg/18);
+function renderGlu(){
+  const g=gluSorted(),l=g.at(-1);
+  if(!l){$('#gluSum').innerHTML='<h3>جهاز السكر</h3><p class="note">ابدأ بقراءة الصبح وانت صايم كل يوم، وقراءة بعد أكبر وجبة بساعتين 2–3 مرات في الأسبوع. الهدف: صايم 80–130، وبعد الأكل أقل من 180.</p>';}
+  else{const c=gCls(l.mg,l.w),f7=g.filter(x=>x.w==='fast'&&x.date>=daysAgo(7)),f30=g.filter(x=>x.w==='fast'&&x.date>=daysAgo(30)),p30=g.filter(x=>x.w==='post'&&x.date>=daysAgo(30));
+    const a7=avg(f7.map(x=>x.mg)),a30=avg(g.filter(x=>x.date>=daysAgo(30)).map(x=>x.mg)),low=g.filter(x=>x.mg<70&&x.date>=daysAgo(30)).length;
+    $('#gluSum').innerHTML=`<div class="note">آخر قراءة · ${GW[l.w]} · ${fmtD(l.date)} ${esc(l.time||'')}</div>
+     <div class="big ${c}">${Math.round(l.mg)} <small>mg/dL · ${toMmol(l.mg)} mmol/L</small></div>
+     <span class="tag ${c}">${c==='ok'?'في الهدف':l.mg<70?'هبوط':'أعلى من الهدف'}</span>
+     <div class="stats" style="margin-top:12px">
+      <div class="stat"><b class="${a7?gCls(a7,'fast'):''}">${a7?Math.round(a7):'–'}</b><span>متوسط الصايم (أسبوع)</span></div>
+      <div class="stat"><b>${f30.length?Math.round(avg(f30.map(x=>x.mg))):'–'}</b><span>متوسط الصايم (شهر)</span></div>
+      <div class="stat"><b>${p30.length?Math.round(avg(p30.map(x=>x.mg))):'–'}</b><span>بعد الأكل (شهر)</span></div>
+      <div class="stat"><b>${a30?r1((a30+46.7)/28.7)+'%':'–'}</b><span>تراكمي تقريبي*</span></div>
+     </div>
+     ${low?`<p class="bad">⚠ ${low} قراءة هبوط (أقل من 70) الشهر ده. قول للدكتور.</p>`:''}
+     <p class="note">* تقدير من متوسط قراءات الجهاز، مش بديل عن تحليل المعمل.</p>`}
+  chart($('#gluChart'),[{pts:g.filter(x=>x.date>=daysAgo(30)).map(x=>({t:T(x.date,x.time),v:x.mg,c:gCls(x.mg,x.w)==='ok'?'var(--ok)':'var(--red)'})),c:'var(--blue)',line:false}],{band:[80,130],lines:[180]});
+  $('#gluList').innerHTML=[...g].reverse().slice(0,40).map(x=>`<li><div class="tx"><b class="${gCls(x.mg,x.w)}" dir="ltr">${Math.round(x.mg)}</b> · ${GW[x.w]}${x.note?' · '+esc(x.note):''}<div class="meta">${fmtD(x.date)} ${esc(x.time||'')}</div></div><button class="ghost" data-del="glu:${x.id}">حذف</button></li>`).join('');
+}
+seg('#gluWhen',()=>{});
+$('#g-u').value=S.gUnit||'mg';
+$('#gluForm').addEventListener('submit',e=>{e.preventDefault();
+  let v=num($('#g-v').value);if(!v)return;const u=$('#g-u').value;S.gUnit=u;const mg=u==='mmol'?v*18:v;
+  if(mg<20||mg>600){$('#gluMsg').textContent='الرقم ده غريب، راجعه.';return}
+  S.glu.push({id:uid(),date:$('#g-date').value,time:$('#g-time').value,w:segVal('#gluWhen','v'),mg:Math.round(mg),note:$('#g-note').value.trim()});persist();
+  $('#g-v').value='';$('#g-note').value='';$('#g-time').value=nowT();
+  $('#gluMsg').textContent=mg<70?'⚠ هبوط: كُل أو اشرب حاجة مسكّرة (نص كوباية عصير) وقيس تاني بعد 15 دقيقة.':'تم الحفظ ✓';renderGlu();
+});
+
+/* ---------- الضغط ---------- */
+const bpCls=(s,d)=>s>=140||d>=90?['bad','عالي']:s>=130||d>=80?['warn','أعلى شوية من الهدف']:['ok','في الهدف'];
+const bpSorted=()=>[...S.bp].sort((a,b)=>(a.date+(a.time||''))<(b.date+(b.time||''))?-1:1);
+function renderBP(){
+  const b=bpSorted(),l=b.at(-1);
+  if(!l)$('#bpSum').innerHTML='<p class="note">لسه مفيش قراءات. جهاز الدراع (زي Omron) أدق من الساعة.</p>';
+  else{const [c,t]=bpCls(l.sys,l.dia),w=b.filter(x=>x.date>=daysAgo(7));
+    $('#bpSum').innerHTML=`<div class="note">آخر قراءة · ${fmtD(l.date)} ${esc(l.time||'')}</div><div class="big ${c}">${l.sys}/${l.dia}</div><span class="tag ${c}">${t}</span>${l.pulse?` <span class="note">نبض ${l.pulse}</span>`:''}
+    ${w.length>1?`<p class="note">متوسط أسبوع: <b dir="ltr">${Math.round(avg(w.map(x=>x.sys)))}/${Math.round(avg(w.map(x=>x.dia)))}</b> من ${w.length} قراءة</p>`:''}
+    ${l.sys>=180?'<p class="bad">180 أو أكتر: قيس تاني بعد 5 دقايق، ولو لسه عالي أو معاه ألم صدر أو صداع شديد روح الطوارئ.</p>':''}`}
+  chart($('#bpChart'),[{pts:b.slice(-60).map(x=>({t:T(x.date,x.time),v:x.sys})),c:'var(--red)'},{pts:b.slice(-60).map(x=>({t:T(x.date,x.time),v:x.dia})),c:'var(--blue)'}],{lines:[130,80]});
+  $('#bpList').innerHTML=[...b].reverse().slice(0,30).map(x=>`<li><div class="tx"><b class="${bpCls(x.sys,x.dia)[0]}" dir="ltr">${x.sys}/${x.dia}</b>${x.pulse?' · نبض '+x.pulse:''}<div class="meta">${fmtD(x.date)} ${esc(x.time||'')}${x.src?' · '+esc(x.src):''}</div></div><button class="ghost" data-del="bp:${x.id}">حذف</button></li>`).join('');
+}
+$('#bpForm').addEventListener('submit',e=>{e.preventDefault();
+  S.bp.push({id:uid(),date:$('#p-date').value,time:$('#p-time').value,sys:Math.round(num($('#p-s').value)),dia:Math.round(num($('#p-d').value)),pulse:num($('#p-p').value),src:'يدوي'});persist();
+  for(const i of ['#p-s','#p-d','#p-p'])$(i).value='';$('#bpMsg').textContent='تم الحفظ ✓';renderBP();
+});
+
+/* ---------- النشاط ---------- */
+const dayList=()=>Object.entries(S.days).map(([date,v])=>({date,...v})).sort((a,b)=>a.date<b.date?-1:1);
+const weekStart=d=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()-x.getDay());return iso(x)};
+function weeks(n=8){const out=[],ws=weekStart(today());for(let i=n-1;i>=0;i--){const st=iso(new Date(new Date(ws+'T00:00:00').getTime()-i*7*864e5)),en=iso(new Date(new Date(st+'T00:00:00').getTime()+7*864e5));
+  const e=dayList().filter(x=>x.date>=st&&x.date<en);out.push({st,min:e.reduce((s,x)=>s+(x.walkMin||0),0),steps:avg(e.map(x=>x.steps).filter(Boolean)),sleep:avg(e.map(x=>x.sleepH).filter(Boolean))})}return out}
+function renderAct(){
+  const w=weeks(),c=w.at(-1),d=dayList().filter(x=>x.date>=daysAgo(30)),sp=d.filter(x=>x.spo2);
+  $('#actSum').innerHTML=`<div class="note">الأسبوع ده (من الأحد)</div><div class="big ${c.min>=150?'ok':''}">${c.min} <small>من 150 دقيقة</small></div>
+   <div class="bar"><i style="width:${Math.min(100,c.min/1.5)}%"></i></div>
+   <div class="stats"><div class="stat"><b>${c.steps?Math.round(c.steps):'–'}</b><span>متوسط الخطوات</span></div><div class="stat"><b>${c.sleep?r1(c.sleep):'–'}</b><span>ساعات نوم</span></div>
+   ${sp.length?`<div class="stat"><b class="${avg(sp.map(x=>x.spo2))<93?'bad':'ok'}">${r1(avg(sp.map(x=>x.spo2)))}%</b><span>أكسجين بالليل (شهر)</span></div>`:''}</div>`;
+  chart($('#actChart'),[{pts:w.map(x=>({t:T(x.st),v:x.min,c:x.min>=150?'var(--ok)':'var(--amber)'})),c:'var(--blue)'}],{lines:[150]});
+  $('#actList').innerHTML=dayList().reverse().slice(0,21).map(x=>`<li><div class="tx"><b>${fmtD(x.date)}</b><div class="meta">${[x.steps&&Math.round(x.steps)+' خطوة',x.walkMin&&x.walkMin+' د رياضة',x.sleepH&&r1(x.sleepH)+' س نوم',x.hrRest&&'نبض '+x.hrRest,x.spo2&&'أكسجين '+r1(x.spo2)+'%'].filter(Boolean).join(' · ')}</div></div><button class="ghost" data-del="day:${x.date}">حذف</button></li>`).join('')||'<li class="note">مفيش أيام متسجلة.</li>';
+}
+function mergeDay(d,v){const o=S.days[d]||{};for(const [k,x] of Object.entries(v))if(x!=null&&x!==''&&!isNaN(x))o[k]=x;S.days[d]=o}
+$('#actForm').addEventListener('submit',e=>{e.preventDefault();
+  mergeDay($('#a-date').value,{steps:num($('#a-steps').value),walkMin:num($('#a-min').value),sleepH:num($('#a-sleep').value)});persist();
+  for(const i of ['#a-steps','#a-min','#a-sleep'])$(i).value='';$('#actMsg').textContent='تم ✓';renderAct();
+});
+
+/* استيراد CSV: Samsung Health export و Health Sync */
+function parseCSV(txt){const rows=[];let row=[],f='',q=false;const semi=!txt.slice(0,300).includes(',');for(let i=0;i<txt.length;i++){const c=txt[i];
+  if(q){if(c==='"'){if(txt[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===(semi?';':',')){row.push(f);f=''}else if(c==='\n'){row.push(f.replace(/\r$/,''));rows.push(row);row=[];f=''}else f+=c}
+  if(f||row.length){row.push(f);rows.push(row)}return rows}
+function table(txt){const r=parseCSV(txt);let h=0;if(r[0]&&r[0].length<=3&&r[1]&&r[1].length>3)h=1;const H=(r[h]||[]).map(x=>x.trim().toLowerCase());
+  const col=(...ks)=>{for(const k of ks){const i=H.findIndex(x=>x===k||x.endsWith('.'+k));if(i>=0)return i}return -1};
+  const has=re=>H.findIndex(x=>re.test(x));
+  return {H,col,has,rows:r.slice(h+1).filter(x=>x.length>1)}}
+function when(v,off){if(v==null||v==='')return null;let ms;v=String(v).trim();
+  if(/^\d{11,}$/.test(v))ms=+v;else{let m=v.match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+    if(m)ms=Date.UTC(+m[1],m[2]-1,+m[3],+(m[4]||12),+(m[5]||0),+(m[6]||0));
+    else{m=v.match(/(\d{1,2})[-./](\d{1,2})[-./](\d{4})(?:[ T](\d{1,2}):(\d{2}))?/);if(!m)return null;ms=Date.UTC(+m[3],m[2]-1,+m[1],+(m[4]||12),+(m[5]||0))}
+    if(off===undefined)off='UTC0'}
+  let o=3*36e5;const om=String(off||'').match(/([+-])(\d{2}):?(\d{2})/);if(om)o=(om[1]==='-'?-1:1)*(+om[2]*60+ +om[3])*6e4;if(off==='UTC0')o=0;
+  const d=new Date(ms+o).toISOString();return {date:d.slice(0,10),time:d.slice(11,16),ms}}
+async function readFiles(files){
+  const texts=[];
+  for(const f of files){
+    if(/\.zip$/i.test(f.name)||/zip/.test(f.type)){
+      if(!window.JSZip){await new Promise((res,rej)=>{const s=document.createElement('script');s.src='lib/jszip.min.js';s.onload=res;s.onerror=()=>{s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onerror=rej};document.head.appendChild(s)})}
+      const z=await JSZip.loadAsync(f);for(const e of Object.values(z.files))if(!e.dir&&/\.csv$/i.test(e.name))texts.push([e.name.split('/').pop().toLowerCase(),()=>e.async('string')]);
+    }else texts.push([f.name.toLowerCase(),()=>f.text()]);
+  }
+  const cutoff=daysAgo(200),D={},bp=[],wt=[],gl=[],cnt={},hrs={},spo={},sleep={};
+  const day=d=>(D[d]??={}),bump=k=>cnt[k]=(cnt[k]||0)+1;
+  for(const [name,get] of texts){
+    const t=table((await get()).replace(/^\ufeff/,'')),off=t.col('time_offset'),st=t.col('start_time'),en=t.col('end_time'),dt=t.col('day_time');
+    const W=r=>when(r[st],r[off]);
+    /* Samsung Health export */
+    if(name.includes('step_daily_trend')||name.includes('pedometer_day_summary')){const c=t.col('count','step_count');
+      for(const r of t.rows){const w=when(r[dt],'UTC0');const v=num(r[c]);if(w&&w.date>=cutoff&&v>0){day(w.date).steps=Math.max(day(w.date).steps||0,Math.round(v));bump('steps')}}continue}
+    if(/shealth\.exercise\.\d+\.csv$/.test(name)){const du=t.col('duration');for(const r of t.rows){const w=W(r);const v=num(r[du]);if(w&&w.date>=cutoff&&v){const o=day(w.date);o.walkMin=Math.round((o.walkMin||0)+v/6e4);bump('exercise')}}continue}
+    if(/shealth\.sleep\.\d+\.csv$/.test(name)){for(const r of t.rows){const a=W(r),b=when(r[en],r[off]);if(a&&b&&b.ms>a.ms&&b.ms-a.ms<16*36e5&&b.date>=cutoff)(sleep[b.date]??=[]).push([a.ms,b.ms])}continue}
+    if(/tracker\.heart_rate\.\d+\.csv$/.test(name)){const h=t.col('heart_rate');for(const r of t.rows){const w=W(r);const v=num(r[h]);if(w&&w.date>=cutoff&&v>30&&v<220)(hrs[w.date]??=[]).push(v)}continue}
+    if(/tracker\.oxygen_saturation\.\d+\.csv$/.test(name)){const sp=t.col('spo2'),mn=t.col('min'),lo=t.col('low_duration');
+      for(const r of t.rows){const a=W(r),b=when(r[en],r[off]);const v=num(r[sp]);if(!a||!b||!v||b.date<cutoff)continue;const dur=Math.max(1,(b.ms-a.ms)/6e4);const x=(spo[b.date]??={w:0,s:0,min:100,low:0});x.w+=dur;x.s+=v*dur;x.min=Math.min(x.min,num(r[mn])||v);x.low+=(num(r[lo])||0)/60}continue}
+    if(/blood_pressure\.\d+\.csv$/.test(name)){const s=t.col('systolic'),d=t.col('diastolic'),p=t.col('pulse');for(const r of t.rows){const w=W(r);const a=num(r[s]),b=num(r[d]);if(w&&w.date>=cutoff&&a&&b)bp.push({date:w.date,time:w.time,sys:Math.round(a),dia:Math.round(b),pulse:num(r[p])})}continue}
+    if(/health\.weight\.\d+\.csv$/.test(name)){const c=t.col('weight'),f=t.col('body_fat'),m=t.col('skeletal_muscle_mass');for(const r of t.rows){const w=W(r);const v=num(r[c]);if(w&&w.date>=cutoff&&v)wt.push({date:w.date,weight:r1(v),fat:num(r[f]),muscle:num(r[m])})}continue}
+    if(/blood_glucose\.\d+\.csv$/.test(name)){const c=t.col('glucose');for(const r of t.rows){const w=W(r);const v=num(r[c]);if(w&&w.date>=cutoff&&v)gl.push({date:w.date,time:w.time,mg:Math.round(v<35?v*18:v)})}continue}
+    /* Health Sync وأي CSV عام: نكتشف الأعمدة بالاسم */
+    const cd=t.has(/^(date|day|datum|التاريخ)/),ct=t.has(/^(time|start)/);if(cd<0)continue;
+    const cSteps=t.has(/steps|خطوات/),cSleep=t.has(/sleep.*(duration|time|minutes|hours)|^sleep$|duration/),cHr=t.has(/resting|heart ?rate|^bpm|pulse/),cW=t.has(/^weight|body weight/),cF=t.has(/fat ?%|body fat|fat percentage/),
+      cS=t.has(/systolic/),cD=t.has(/diastolic/),cG=t.has(/glucose/),cSp=t.has(/oxygen|spo2/),cMin=t.has(/active minutes|exercise|move minutes|activity duration/);
+    const nmSleep=/sleep/.test(name),nmHr=/heart/.test(name);
+    for(const r of t.rows){const w=when(r[cd]+(ct>=0&&!/:/.test(r[cd])?' '+r[ct]:''));if(!w||w.date<cutoff)continue;
+      if(cS>=0&&cD>=0){const a=num(r[cS]),b=num(r[cD]);if(a&&b)bp.push({date:w.date,time:w.time,sys:Math.round(a),dia:Math.round(b),pulse:cHr>=0?num(r[cHr]):null});continue}
+      if(cG>=0){const v=num(r[cG]);if(v)gl.push({date:w.date,time:w.time,mg:Math.round(v<35?v*18:v)});continue}
+      if(cW>=0){const v=num(r[cW]);if(v)wt.push({date:w.date,weight:r1(v),fat:cF>=0?num(r[cF]):null});continue}
+      if(cSteps>=0&&!nmSleep){const v=num(r[cSteps]);if(v>0){day(w.date).steps=Math.round((day(w.date).steps||0)+v);bump('steps')}}
+      if(cMin>=0){const v=num(r[cMin]);if(v>0){day(w.date).walkMin=Math.round((day(w.date).walkMin||0)+v);bump('exercise')}}
+      if(cSleep>=0&&(nmSleep||/sleep/.test(t.H[cSleep]))){let v=num(r[cSleep]);if(/:/.test(r[cSleep])){const [h,m]=r[cSleep].split(':').map(Number);v=h*60+m}if(v>0){const h=v>24?v/60:v;day(w.date).sleepH=r1((day(w.date).sleepH||0)+h);bump('sleep')}}
+      if(cHr>=0&&(nmHr||cSteps<0)){const v=num(r[cHr]);if(v>30&&v<220)(hrs[w.date]??=[]).push(v)}
+      if(cSp>=0){const v=num(r[cSp]);if(v>50){const x=(spo[w.date]??={w:0,s:0,min:100,low:0});x.w++;x.s+=v;x.min=Math.min(x.min,v)}}
+    }
+  }
+  for(const [d,l] of Object.entries(sleep)){l.sort((a,b)=>a[0]-b[0]);let tot=0,cs=null,ce=null;for(const [a,b] of l){if(cs===null||a>ce){if(cs!==null)tot+=ce-cs;cs=a;ce=b}else ce=Math.max(ce,b)}tot+=ce-cs;day(d).sleepH=r1(tot/36e5);bump('sleep')}
+  for(const [d,v] of Object.entries(hrs)){const s=[...v].sort((a,b)=>a-b);day(d).hrRest=Math.round(s[Math.floor(s.length*.1)]);bump('hr')}
+  for(const [d,x] of Object.entries(spo)){const o=day(d);o.spo2=r1(x.s/x.w);o.spo2Min=Math.round(x.min);if(x.low)o.spo2Low=Math.round(x.low);bump('spo2')}
+  return {D,bp,wt,gl,cnt,files:texts.length};
+}
+$('#imp').addEventListener('change',async e=>{const f=[...e.target.files];if(!f.length)return;$('#impMsg').textContent='بقرا الملفات…';
+  try{const r=await readFiles(f);
+    for(const [d,v] of Object.entries(r.D))mergeDay(d,v);
+    const key=x=>x.date+(x.time||'');
+    const hb=new Set(S.bp.map(key));let nb=0;for(const x of r.bp)if(!hb.has(key(x))){S.bp.push({id:uid(),...x,src:'استيراد'});hb.add(key(x));nb++}
+    const hw=new Set(S.body.map(x=>x.date));let nw=0;for(const x of r.wt)if(!hw.has(x.date)){const o={id:uid(),...x,src:'Samsung Health'};for(const k in o)if(o[k]==null)delete o[k];S.body.push(o);hw.add(x.date);nw++}
+    const hg=new Set(S.glu.map(key));let ng=0;for(const x of r.gl)if(!hg.has(key(x))){S.glu.push({id:uid(),...x,w:'rand'});hg.add(key(x));ng++}
+    persist();
+    const nd=Object.keys(r.D).length;
+    $('#impMsg').textContent=nd||nb||nw||ng?`تم ✓ ${nd} يوم نشاط/نوم${nb?`، ${nb} ضغط`:''}${nw?`، ${nw} وزن`:''}${ng?`، ${ng} سكر`:''}.`:'ما لقيتش بيانات أعرفها في الملفات دي. ابعت ملف لـ Claude يضبط القراءة.';
+    renderAct();
+  }catch(err){$('#impMsg').textContent='ما قدرتش أقرا الملفات. جرّب ملفات CSV بدل ZIP.'}
+  e.target.value='';
+});
+
+/* ---------- الحذف ---------- */
+document.addEventListener('click',e=>{const t=e.target.closest('[data-del]');if(!t)return;
+  if(!t.dataset.sure){t.dataset.sure=1;t.textContent='متأكد؟';setTimeout(()=>{delete t.dataset.sure;t.textContent='حذف'},3000);return}
+  const [k,id]=t.dataset.del.split(':');
+  if(k==='day')delete S.days[id];else S[k]=S[k].filter(x=>x.id!==id);persist();render();
+});
+
+/* ---------- المتابعات والتحاليل ---------- */
+function renderTodo(){$('#todo').innerHTML=S.todo.map(x=>`<li><label class="med ${x.done?'done':''}" style="border:0;padding:0;flex:1"><input type="checkbox" data-todo="${x.id}" ${x.done?'checked':''}><span class="tx">${esc(x.t)}</span></label></li>`).join('')+
+  `<li><input id="todoNew" placeholder="متابعة جديدة…"><button type="button" class="sec" id="todoAdd">أضف</button></li>`}
+document.addEventListener('change',e=>{const id=e.target.dataset?.todo;if(id){const x=S.todo.find(t=>t.id===id);x.done=e.target.checked;persist();renderTodo()}});
+document.addEventListener('click',e=>{if(e.target.id==='todoAdd'){const v=$('#todoNew').value.trim();if(v){S.todo.push({id:uid(),t:v,done:false});persist();renderTodo()}}});
+const labSt=(m,v)=>(m.hi!=null&&v>m.hi)||(m.lo!=null&&v<m.lo)?'bad':'ok';
+function renderLabs(){const L=[...S.labs].sort((a,b)=>a.date<b.date?-1:1);
+  let h='<table><tr><th>التحليل</th>'+L.map(x=>`<th>${fmtD(x.date)}</th>`).join('')+'</tr>';
+  for(const m of LABS){if(!L.some(x=>x.v[m.k]!=null))continue;h+=`<tr><td>${m.n}</td>`+L.map(x=>{const v=x.v[m.k];return v==null?'<td class="n">–</td>':`<td class="n ${labSt(m,v)}">${v}</td>`}).join('')+'</tr>'}
+  $('#labs').innerHTML=h+'</table><p class="note">الأحمر خارج الهدف.</p>';
+  $('#l-k').innerHTML=LABS.map(m=>`<option value="${m.k}">${m.n} (${m.u})</option>`).join('');
+  $('#medsInfo').innerHTML=MEDS.filter(m=>!/\((2|3)\)/.test(m.n)).map(m=>`<li><div class="tx"><b>${m.n.replace(' (1)',' × 3 مرات')}</b><div class="meta">${m.w} · ${SLOTS[m.s]}</div></div></li>`).join('');
+  $('#renew').textContent='الروشتة من د. إسلام محروس (29 نوفمبر 2026) لمدة 12 أسبوع: التجديد قبل 21 فبراير 2027.';
+}
+$('#labForm').addEventListener('submit',e=>{e.preventDefault();const d=$('#l-date').value,k=$('#l-k').value,v=num($('#l-v').value);if(!d||v==null)return;
+  let r=S.labs.find(x=>x.date===d);if(!r){r={date:d,src:'',v:{}};S.labs.push(r)}r.v[k]=v;persist();renderLabs();$('#labMsg').textContent='تم ✓'});
+
+/* ---------- التقرير ---------- */
+let repN=30;seg('#repSeg',b=>{repN=+b.dataset.n;renderRep()});
+function summary(n){
+  const from=daysAgo(n),b=bodySorted(),bIn=b.filter(x=>x.date>=from),bStart=nearest(b,from)||bIn[0],bEnd=b.at(-1);
+  const g=S.glu.filter(x=>x.date>=from),gf=g.filter(x=>x.w==='fast'),gp=g.filter(x=>x.w==='post');
+  const p=S.bp.filter(x=>x.date>=from),d=dayList().filter(x=>x.date>=from);
+  const ex=d.reduce((s,x)=>s+(x.walkMin||0),0);
+  return {n,from,weightStart:bStart?.weight,weightEnd:bEnd?.weight,weightChange:bStart&&bEnd?r1(bEnd.weight-bStart.weight):null,fatEnd:bEnd?.fat,fatStart:bStart?.fat,muscleEnd:bEnd?.muscle,muscleStart:bStart?.muscle,bodyMeasures:bIn.length,
+    gluCount:g.length,fastAvg:gf.length?Math.round(avg(gf.map(x=>x.mg))):null,postAvg:gp.length?Math.round(avg(gp.map(x=>x.mg))):null,lows:g.filter(x=>x.mg<70).length,highs:g.filter(x=>x.mg>250).length,
+    bpCount:p.length,bpAvg:p.length?Math.round(avg(p.map(x=>x.sys)))+'/'+Math.round(avg(p.map(x=>x.dia))):null,
+    daysLogged:d.length,exPerWeek:Math.round(ex/(n/7)),stepsAvg:d.some(x=>x.steps)?Math.round(avg(d.map(x=>x.steps).filter(Boolean))):null,sleepAvg:d.some(x=>x.sleepH)?r1(avg(d.map(x=>x.sleepH).filter(Boolean))):null,
+    spo2Avg:d.some(x=>x.spo2)?r1(avg(d.map(x=>x.spo2).filter(Boolean))):null,medAdherence:medAdh(n)};
+}
+function repLines(s){const L=[],good=[],todo=[];
+  if(s.weightChange!=null){if(s.weightChange<0)good.push(`نزلت ${Math.abs(s.weightChange)} كيلو (من ${s.weightStart} لـ ${s.weightEnd}).`);else if(s.weightChange>0)todo.push(`الوزن زاد ${s.weightChange} كيلو. راجع السكريات والعصاير.`);else L.push('الوزن ثابت. محتاج قياس كل أسبوع في نفس اليوم والساعة.')}
+  if(s.fatEnd!=null&&s.fatStart!=null&&s.fatEnd<s.fatStart)good.push(`نسبة الدهون نزلت من ${s.fatStart}% لـ ${s.fatEnd}%.`);
+  if(s.muscleEnd!=null&&s.muscleStart!=null&&s.muscleEnd<s.muscleStart-0.5)todo.push('العضل نزل شوية. زوّد البروتين وتمارين المقاومة.');
+  if(s.fastAvg!=null){if(s.fastAvg<=130)good.push(`سكر الصايم في الهدف (متوسط ${s.fastAvg}).`);else todo.push(`سكر الصايم لسه عالي (متوسط ${s.fastAvg}، والهدف أقل من 130).`)}else todo.push('مفيش قراءات سكر صايم. قيس كل يوم الصبح.');
+  if(s.postAvg!=null&&s.postAvg>180)todo.push(`السكر بعد الأكل عالي (متوسط ${s.postAvg}). قلّل الرز والعيش وامشي 10 دقايق بعد الأكل.`);
+  if(s.lows)todo.push(`فيه ${s.lows} مرة هبوط سكر (أقل من 70). لازم د. إسلام يعرف.`);
+  if(s.bpAvg){const [a,b]=s.bpAvg.split('/').map(Number);(a<130&&b<80?good:todo).push(`متوسط الضغط ${s.bpAvg}${a<130&&b<80?'، ممتاز':' والهدف أقل من 130/80'}.`)}else todo.push('مفيش قراءات ضغط.');
+  if(s.daysLogged){(s.exPerWeek>=150?good:todo).push(`الرياضة ${s.exPerWeek} دقيقة في الأسبوع${s.exPerWeek>=150?'، وصلت للهدف':' والهدف 150'}.`)}
+  if(s.sleepAvg!=null&&s.sleepAvg<6.5)todo.push(`النوم قليل (حوالي ${s.sleepAvg} ساعة).`);
+  if(s.spo2Avg!=null&&s.spo2Avg<93)todo.push('الأكسجين بالليل لسه واطي. افتكر تسأل عن دراسة النوم.');
+  if(s.medAdherence!=null)(s.medAdherence>=90?good:todo).push(`الالتزام بالدوا ${s.medAdherence}%.`);
+  return {good,todo,L};
+}
+function renderRep(){const s=summary(repN),{good,todo,L}=repLines(s);
+  $('#repBody').innerHTML=`<p class="note">من ${fmtD(s.from,1)} لـ ${fmtD(today(),1)}</p>`+
+   (good.length?`<h3 class="ok">كويس 👍</h3><ul>${good.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'')+
+   (todo.length?`<h3 class="warn">محتاج شغل</h3><ul>${todo.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'')+
+   (L.length?`<ul>${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'');
+}
+const repText=()=>{const s=summary(repN),{good,todo,L}=repLines(s);return `تقرير صحتي (${repN===7?'أسبوع':repN===30?'شهر':'3 شهور'}) حتى ${fmtD(today(),1)}\n\n`+(good.length?'كويس:\n'+good.map(x=>'• '+x).join('\n')+'\n\n':'')+(todo.length?'محتاج شغل:\n'+todo.map(x=>'• '+x).join('\n'):'')+(L.length?'\n'+L.map(x=>'• '+x).join('\n'):'')};
+async function copy(txt,msg){try{if(cap.Clipboard)await cap.Clipboard.write({string:txt});else await navigator.clipboard.writeText(txt);$(msg).textContent='اتنسخ ✓'}catch(e){$(msg).textContent='ما قدرتش أنسخ.'}}
+$('#repCopy').addEventListener('click',()=>copy(repText(),'#repMsg'));
+$('#aiCopy').addEventListener('click',()=>{const s=summary(30),from=daysAgo(30);
+  const data={app:'sehaty',version:VERSION,exported:today(),summary30:s,
+    body:bodySorted().slice(-20).map(({img,id,...x})=>x),glucose:S.glu.filter(x=>x.date>=from).map(({id,...x})=>x),bp:S.bp.filter(x=>x.date>=from).map(({id,...x})=>x),
+    days:dayList().filter(x=>x.date>=from),labs:S.labs,openFollowups:S.todo.filter(x=>!x.done).map(x=>x.t)};
+  copy('التحليل الشهري: حلّل بياناتي دي من تطبيق صحتي وقارنها بالشهر اللي فات، بالعربي البسيط ومختصر.\n```json\n'+JSON.stringify(data)+'\n```','#repMsg')});
+
+/* ---------- نسخة احتياطية ---------- */
+$('#bkOut').addEventListener('click',async()=>{const name=`sehaty-backup-${today()}.json`,txt=JSON.stringify(S);
+  try{if(cap.Filesystem&&cap.Share){const r=await cap.Filesystem.writeFile({path:name,data:txt,directory:'CACHE',encoding:'utf8'});await cap.Share.share({title:'نسخة صحتي',url:r.uri});$('#bkMsg').textContent='اختار Drive واحفظها ✓'}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;a.click();$('#bkMsg').textContent='اتنزلت ✓'}}
+  catch(e){if(!/cancel/i.test(e?.message||''))$('#bkMsg').textContent='ما قدرتش أحفظ النسخة.'}});
+$('#bkInBtn').addEventListener('click',()=>$('#bkIn').click());
+$('#bkIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.body||!d.glu)throw 0;S=d;persist();S=load();render();$('#bkMsg').textContent='رجعت البيانات ✓'}catch(err){$('#bkMsg').textContent='الملف ده مش نسخة من التطبيق.'}e.target.value=''});
+
+/* ---------- الرئيسية ---------- */
+function renderHome(){
+  const b=bodySorted().at(-1),g=gluSorted().filter(x=>x.w==='fast').at(-1),p=bpSorted().at(-1),w=weeks(1)[0];
+  const h=new Date().getHours(),hi=h<12?'صباح الخير':'مساء الخير';
+  $('#hdr').textContent=`${hi} يا علاء · ${new Date().toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long'})}`;
+  $('#homeSum').innerHTML=`<div class="stats">
+   <div class="stat" data-go="body"><b>${b?r1(b.weight):'–'}</b><span>الوزن (كجم)</span></div>
+   <div class="stat" data-go="glu"><b class="${g?gCls(g.mg,'fast'):''}">${g?g.mg:'–'}</b><span>آخر سكر صايم${g&&g.date!==today()?' · '+fmtD(g.date):''}</span></div>
+   <div class="stat" data-go="bp"><b class="${p?bpCls(p.sys,p.dia)[0]:''}">${p?p.sys+'/'+p.dia:'–'}</b><span>آخر ضغط</span></div>
+   <div class="stat" data-go="act"><b class="${w.min>=150?'ok':''}">${w.min}</b><span>دقايق رياضة الأسبوع ده</span></div></div>
+   ${!S.glu.some(x=>x.date===today()&&x.w==='fast')&&h<12?'<p class="note" style="margin:10px 0 0">💡 ما قستش السكر الصايم النهارده.</p>':''}
+   ${b&&new Date(today())-new Date(b.date)>7*864e5?'<p class="note" style="margin:6px 0 0">💡 بقالك أكتر من أسبوع من غير وزن.</p>':''}`;
+}
+
+function render(){renderHome();renderMeds();renderTodo();
+  const on=document.querySelector('section.on')?.dataset.tab;
+  if(on==='body')renderBody();if(on==='glu')renderGlu();if(on==='bp')renderBP();if(on==='act')renderAct();if(on==='rep'){renderRep();renderLabs()}}
+for(const i of ['#b-date','#g-date','#p-date','#a-date','#l-date'])$(i).value=today();
+$('#g-time').value=nowT();$('#p-time').value=nowT();
+$('#ver').textContent='· نسخة '+VERSION;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+render();
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.Capacitor)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
